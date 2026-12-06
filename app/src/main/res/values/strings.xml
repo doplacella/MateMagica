@@ -4,10 +4,8 @@
     <string name="nav_games">Giochi</string>
     <string name="nav_rewards">Premi</string>
     <string name="nav_dashboard">Progressi</string>
-    <string name="nav_parents">Genitori</string>
+    <string name="nav_parents">Impostazioni</string>
     <string name="sign_in_google">Accedi con Google</string>
     <string name="offline_ready">Contenuti disponibili offline</string>
     <string name="sync_now">Sincronizza Cloud</string>
-    <string name="notification_channel_name">Promemoria MateMagica</string>
-    <string name="notification_channel_desc">Ricorda ogni giorno la sessione di matematica</string>
 </resources>

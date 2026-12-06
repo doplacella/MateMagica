@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.LOCAL_OFFLINE_USER_ID
 import com.example.data.MateMagicaRepository
 import com.example.data.SyncState
 import com.example.data.local.AttemptEntity
@@ -13,7 +14,6 @@ import com.example.data.preferences.UserPreferencesManager
 import com.example.model.ActivityType
 import com.example.model.MathCurriculum
 import com.example.model.MathTopicId
-import com.example.notifications.DailyReminderScheduler
 import com.example.ui.theme.ThemePreference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,14 +55,19 @@ data class MateMagicaUiState(
     val pendingSyncCount: Int = 0,
     val isOnline: Boolean = true,
     val topicMastery: Map<MathTopicId, Int> = emptyMap(),
-    val isInitialReady: Boolean = false
+    val isInitialReady: Boolean = false,
+    val isCloudLinked: Boolean = false,
+    val googleAccountEmail: String? = null
 )
 
 class MateMagicaViewModel(
     private val repository: MateMagicaRepository,
     private val prefsManager: UserPreferencesManager,
-    private val currentUserId: String
+    private val currentUserId: String,
+    private val googleAccountEmail: String? = null
 ) : ViewModel() {
+
+    private val isCloudAccount: Boolean = currentUserId != LOCAL_OFFLINE_USER_ID
 
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
     val syncState: StateFlow<SyncState> = _syncState.asStateFlow()
@@ -104,7 +109,9 @@ class MateMagicaViewModel(
             pendingSyncCount = pendingCount,
             isOnline = repository.isNetworkAvailable(),
             topicMastery = masteryMap,
-            isInitialReady = ready
+            isInitialReady = ready,
+            isCloudLinked = isCloudAccount,
+            googleAccountEmail = googleAccountEmail
         )
     }
         .catch { e ->
@@ -114,42 +121,56 @@ class MateMagicaViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000L),
-            initialValue = MateMagicaUiState()
+            initialValue = MateMagicaUiState(
+                isCloudLinked = isCloudAccount,
+                googleAccountEmail = googleAccountEmail
+            )
         )
 
     init {
         viewModelScope.launch {
             repository.ensureOfflineSeeded()
-            // Perform initial sync check before deciding whether to ask for student name
-            if (repository.isNetworkAvailable()) {
-                _syncState.value = SyncState.Syncing
-                repository.syncPendingToCloud(currentUserId)
-                    .onSuccess { _syncState.value = SyncState.Synced(System.currentTimeMillis()) }
-                    .onFailure { err ->
-                        _syncState.value = SyncState.OfflineQueued(
-                            repository.countPending(currentUserId),
-                            err.localizedMessage ?: "In attesa di connessione"
-                        )
-                    }
+            if (isCloudAccount) {
+                repository.migrateLocalOfflineDataToCloudUser(currentUserId)
+                // Perform initial sync check before deciding whether to ask for student name
+                if (repository.isNetworkAvailable()) {
+                    _syncState.value = SyncState.Syncing
+                    repository.syncPendingToCloud(currentUserId)
+                        .onSuccess { _syncState.value = SyncState.Synced(System.currentTimeMillis()) }
+                        .onFailure { err ->
+                            _syncState.value = SyncState.OfflineQueued(
+                                repository.countPending(currentUserId),
+                                err.localizedMessage ?: "In attesa di connessione"
+                            )
+                        }
+                }
+            } else {
+                _syncState.value = SyncState.LocalOnly
             }
             _isInitialReady.value = true
         }
         // Listen to cloud student updates so changes from tablet/phone appear automatically
-        viewModelScope.launch {
-            repository.observeCloudStudents(currentUserId)
-                .catch { e ->
-                    if (e is CancellationException) throw e
-                }
-                .collect {
-                    // When remote changes arrive and local has no pending edits, pull safely
-                    if (repository.countPending(currentUserId) == 0) {
-                        repository.syncPendingToCloud(currentUserId)
+        if (isCloudAccount) {
+            viewModelScope.launch {
+                repository.observeCloudStudents(currentUserId)
+                    .catch { e ->
+                        if (e is CancellationException) throw e
                     }
-                }
+                    .collect {
+                        // When remote changes arrive and local has no pending edits, pull safely
+                        if (repository.countPending(currentUserId) == 0) {
+                            repository.syncPendingToCloud(currentUserId)
+                        }
+                    }
+            }
         }
     }
 
     fun triggerCloudSync() {
+        if (!isCloudAccount) {
+            _syncState.value = SyncState.LocalOnly
+            return
+        }
         viewModelScope.launch {
             _syncState.value = SyncState.Syncing
             val result = repository.syncPendingToCloud(currentUserId)
@@ -165,6 +186,15 @@ class MateMagicaViewModel(
         }
     }
 
+    fun prepareSignOut(onReadyToSignOut: () -> Unit) {
+        viewModelScope.launch {
+            if (isCloudAccount) {
+                repository.preserveDataLocallyOnSignOut(currentUserId)
+            }
+            onReadyToSignOut()
+        }
+    }
+
     fun selectStudent(studentId: String) {
         viewModelScope.launch {
             prefsManager.setActiveStudentId(studentId)
@@ -176,19 +206,19 @@ class MateMagicaViewModel(
             val result = repository.createStudent(currentUserId, name, grade, avatarId)
             result.onSuccess {
                 _feedbackMessage.value = "Profilo di ${it.name} creato!"
-                triggerCloudSync()
+                if (isCloudAccount) triggerCloudSync()
             }.onFailure {
                 _feedbackMessage.value = it.localizedMessage ?: "Impossibile creare il profilo"
             }
         }
     }
 
-    fun updateStudent(studentId: String, name: String, grade: Int) {
+    fun updateStudent(studentId: String, name: String, grade: Int, avatarId: String) {
         viewModelScope.launch {
-            val result = repository.updateStudent(currentUserId, studentId, name, grade)
+            val result = repository.updateStudent(currentUserId, studentId, name, grade, avatarId)
             result.onSuccess {
                 _feedbackMessage.value = "Profilo di ${it.name} aggiornato!"
-                triggerCloudSync()
+                if (isCloudAccount) triggerCloudSync()
             }.onFailure {
                 _feedbackMessage.value = it.localizedMessage ?: "Impossibile aggiornare il profilo"
             }
@@ -200,7 +230,7 @@ class MateMagicaViewModel(
             val result = repository.deleteStudent(currentUserId, studentId)
             result.onSuccess {
                 _feedbackMessage.value = "Profilo di $studentName eliminato"
-                triggerCloudSync()
+                if (isCloudAccount) triggerCloudSync()
             }.onFailure {
                 _feedbackMessage.value = it.localizedMessage ?: "Impossibile eliminare il profilo"
             }
@@ -230,7 +260,7 @@ class MateMagicaViewModel(
             )
             result.onSuccess { unlockedBadges ->
                 onCompleted(unlockedBadges)
-                triggerCloudSync()
+                if (isCloudAccount) triggerCloudSync()
             }.onFailure {
                 _feedbackMessage.value = it.localizedMessage ?: "Salvataggio non riuscito"
             }
@@ -243,7 +273,7 @@ class MateMagicaViewModel(
             val result = repository.unlockSticker(currentUserId, active.id, stickerId, costStars)
             result.onSuccess {
                 _feedbackMessage.value = "Adesivo sbloccato nella collezione!"
-                triggerCloudSync()
+                if (isCloudAccount) triggerCloudSync()
             }.onFailure {
                 _feedbackMessage.value = it.localizedMessage ?: "Stelle insufficienti"
             }
@@ -253,34 +283,15 @@ class MateMagicaViewModel(
     fun setThemePreference(theme: ThemePreference) {
         viewModelScope.launch {
             prefsManager.setThemePreference(theme)
-            triggerCloudSync()
+            if (isCloudAccount) triggerCloudSync()
         }
     }
 
     fun setLargeText(enabled: Boolean) {
         viewModelScope.launch {
             prefsManager.setLargeText(enabled)
-            triggerCloudSync()
+            if (isCloudAccount) triggerCloudSync()
         }
-    }
-
-    fun updateDailyReminder(context: Context, enabled: Boolean, hour: Int, minute: Int) {
-        viewModelScope.launch {
-            prefsManager.setReminder(enabled, hour, minute)
-            if (enabled) {
-                DailyReminderScheduler.scheduleDailyReminder(context, hour, minute)
-                _feedbackMessage.value = String.format("Promemoria impostato alle %02d:%02d", hour, minute)
-            } else {
-                DailyReminderScheduler.cancelDailyReminder(context)
-                _feedbackMessage.value = "Promemoria giornaliero disattivato"
-            }
-            triggerCloudSync()
-        }
-    }
-
-    fun sendTestReminder(context: Context) {
-        DailyReminderScheduler.sendPreviewNotification(context)
-        _feedbackMessage.value = "Notifica di prova inviata!"
     }
 
     fun clearFeedback() {
@@ -317,7 +328,7 @@ class MateMagicaViewModel(
 
         val reportText = buildString {
             appendLine("📊 MateMagica - $periodLabel")
-            appendLine("Studente: $studentName (${grade}ª Elementare)")
+            appendLine("Studente: $studentName (${grade}ª Primaria)")
             appendLine("Livello attuale: ${MathCurriculum.levelForXp(student?.xp ?: 0).second}")
             appendLine("Attività completate: $totalActivities | Tempo di studio: $totalMinutes min")
             appendLine("Media accuratezza: $avgScore% | Stelle guadagnate: $starsPeriod ⭐")

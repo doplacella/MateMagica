@@ -10,11 +10,15 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+
+val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 private val MateMagicaLightColorScheme = lightColorScheme(
     primary = MagicIndigo,
@@ -101,17 +105,19 @@ fun MateMagicaTheme(
         SideEffect {
             val window = view.context.findActivity()?.window ?: return@SideEffect
             val controller = WindowCompat.getInsetsController(window, view)
-            controller.isAppearanceLightStatusBars = !isDark
+            controller.isAppearanceLightStatusBars = false
             controller.isAppearanceLightNavigationBars = !isDark
         }
     }
 
     val colorScheme = if (isDark) MateMagicaDarkColorScheme else MateMagicaLightColorScheme
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = mateMagicaTypography(largeText = largeText),
-        shapes = MateMagicaShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = mateMagicaTypography(largeText = largeText),
+            shapes = MateMagicaShapes,
+            content = content
+        )
+    }
 }

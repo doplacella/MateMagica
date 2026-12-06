@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -567,8 +568,10 @@ private fun StepControl(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        FilledIconButton(
+        KeycapButton(
             onClick = onMinus,
+            ledgeHeight = 4.dp,
+            contentPadding = PaddingValues(0.dp),
             modifier = Modifier.size(48.dp)
         ) {
             Icon(Icons.Rounded.Remove, contentDescription = "Diminuisci $label")
@@ -578,8 +581,10 @@ private fun StepControl(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold
         )
-        FilledIconButton(
+        KeycapButton(
             onClick = onPlus,
+            ledgeHeight = 4.dp,
+            contentPadding = PaddingValues(0.dp),
             modifier = Modifier.size(48.dp)
         ) {
             Icon(Icons.Rounded.Add, contentDescription = "Aumenta $label")

@@ -24,14 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.OfflinePin
 import androidx.compose.material.icons.rounded.PieChart
-import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -53,10 +51,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.SyncState
 import com.example.model.MathCurriculum
 import com.example.model.MathTopic
 import com.example.model.MathTopicId
+import com.example.ui.components.GufettoCloudBubble
+import com.example.ui.components.GufettoCloudStyle
+import com.example.ui.components.KidAvatarView
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.StarGold
 import com.example.ui.viewmodel.MateMagicaUiState
@@ -64,10 +64,9 @@ import com.example.ui.viewmodel.MateMagicaUiState
 @Composable
 fun HomeScreen(
     uiState: MateMagicaUiState,
-    syncState: SyncState,
     columnsCount: Int,
     onTopicClick: (MathTopicId) -> Unit,
-    onSyncClick: () -> Unit,
+    onOpenWorksheets: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val student = uiState.activeStudent
@@ -108,21 +107,31 @@ fun HomeScreen(
                                 )
                             )
                     )
-                    Column(
+                    Row(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(16.dp)
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(
-                            text = "Ciao ${student?.name ?: "Esploratore"}!",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White
+                        KidAvatarView(
+                            avatarId = student?.avatarId,
+                            size = 54.dp,
+                            borderColor = Color.White,
+                            borderWidth = 2.5.dp
                         )
-                        Text(
-                            text = "Livello ${levelInfo.first}: ${levelInfo.second}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.92f)
-                        )
+                        Column {
+                            Text(
+                                text = "Ciao ${student?.name ?: "Esploratore"}!",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "Livello ${levelInfo.first}: ${levelInfo.second}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.92f)
+                            )
+                        }
                     }
                 }
             }
@@ -150,14 +159,14 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Card(
-                    onClick = onSyncClick,
+                    onClick = onOpenWorksheets,
                     shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer
                     ),
                     modifier = Modifier
                         .weight(1.3f)
-                        .testTag("home_sync_button")
+                        .testTag("home_worksheets_button")
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -165,26 +174,18 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = when (syncState) {
-                                is SyncState.Syncing -> Icons.Rounded.Sync
-                                is SyncState.OfflineQueued -> Icons.Rounded.CloudOff
-                                else -> Icons.Rounded.CloudDone
-                            },
-                            contentDescription = "Stato sincronizzazione cloud",
+                            imageVector = Icons.Rounded.Print,
+                            contentDescription = "Schede da stampare e colorare",
                             tint = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Column {
                             Text(
-                                text = when (syncState) {
-                                    is SyncState.Syncing -> "Sincronizzo..."
-                                    is SyncState.OfflineQueued -> "Offline (${uiState.pendingSyncCount})"
-                                    else -> "Cloud Ok"
-                                },
+                                text = "Schede",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                             Text(
-                                text = "Sempre offline",
+                                text = "Stampa e colora",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                             )
@@ -194,39 +195,18 @@ fun HomeScreen(
             }
         }
 
-        // Gufetto Mascot Tip Banner
+        // Gufetto Mascot Tip Banner in Colorful Cloud Bubble
         item(span = { GridItemSpan(columnsCount) }) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_mascot_gufetto),
-                        contentDescription = "Gufetto consiglia",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Consiglio di Gufetto",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = "Scegli un argomento qui sotto: tocca le illustrazioni interattive e poi prova il test per vincere stelle!",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
+            GufettoCloudBubble(
+                title = "Consiglio di Gufetto",
+                style = GufettoCloudStyle.SKY_MAGIC,
+                avatarSize = 58.dp
+            ) { textColor, _ ->
+                Text(
+                    text = "Scegli un argomento qui sotto: tocca le illustrazioni interattive e poi prova il test per vincere stelle!",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = textColor
+                )
             }
         }
 

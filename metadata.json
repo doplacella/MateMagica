@@ -1,6 +1,6 @@
 {
   "name": "MateMagica",
-  "description": "App educativa di matematica per la scuola elementare con illustrazioni interattive, mini giochi, test, premi virtuali, accesso offline e backup cloud.",
+  "description": "App educativa di matematica per la scuola primaria con illustrazioni interattive, mini giochi, test, premi virtuali, accesso offline e backup cloud.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

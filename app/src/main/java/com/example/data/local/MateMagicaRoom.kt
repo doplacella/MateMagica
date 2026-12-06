@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "cached_topics")
@@ -130,6 +131,23 @@ interface MateMagicaDao {
 
     @Query("DELETE FROM badges WHERE userId = :userId AND studentId = :studentId")
     suspend fun deleteBadgesForStudent(userId: String, studentId: String)
+
+    @Query("UPDATE students SET userId = :toUserId, pendingSync = :pendingSync WHERE userId = :fromUserId")
+    suspend fun reassignStudentsUserId(fromUserId: String, toUserId: String, pendingSync: Boolean)
+
+    @Query("UPDATE attempts SET userId = :toUserId, pendingSync = :pendingSync WHERE userId = :fromUserId")
+    suspend fun reassignAttemptsUserId(fromUserId: String, toUserId: String, pendingSync: Boolean)
+
+    @Query("UPDATE badges SET userId = :toUserId, pendingSync = :pendingSync WHERE userId = :fromUserId")
+    suspend fun reassignBadgesUserId(fromUserId: String, toUserId: String, pendingSync: Boolean)
+
+    @Transaction
+    suspend fun migrateUserData(fromUserId: String, toUserId: String, pendingSync: Boolean) {
+        if (fromUserId == toUserId) return
+        reassignStudentsUserId(fromUserId, toUserId, pendingSync)
+        reassignAttemptsUserId(fromUserId, toUserId, pendingSync)
+        reassignBadgesUserId(fromUserId, toUserId, pendingSync)
+    }
 }
 
 @Database(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -32,11 +34,16 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,14 +57,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.MathCurriculum
+import com.example.ui.components.KeycapButton
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.StarGold
 import com.example.ui.viewmodel.MateMagicaUiState
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RewardsScreen(
     uiState: MateMagicaUiState,
     columnsCount: Int,
+    onBack: () -> Unit,
     onBuySticker: (stickerId: String, costStars: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -71,13 +81,38 @@ fun RewardsScreen(
     val xp = student?.xp ?: 0
     val levelInfo = MathCurriculum.levelForXp(xp)
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columnsCount),
+    Scaffold(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0.dp),
+        topBar = {
+            TopAppBar(
+                title = { Text("Premi", style = MaterialTheme.typography.titleLarge) },
+                windowInsets = WindowInsets(0.dp),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                navigationIcon = {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.testTag("rewards_back_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Torna indietro"
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columnsCount),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
         // Trophy Banner
         item(span = { GridItemSpan(columnsCount) }) {
             Card(
@@ -279,9 +314,10 @@ fun RewardsScreen(
                             }
                         }
                     } else {
-                        Button(
+                        KeycapButton(
                             onClick = { onBuySticker(sticker.id, sticker.costStars) },
                             enabled = canAfford,
+                            ledgeHeight = 4.dp,
                             modifier = Modifier.testTag("buy_sticker_${sticker.id}")
                         ) {
                             Text("${sticker.costStars} ⭐")
@@ -290,5 +326,6 @@ fun RewardsScreen(
                 }
             }
         }
+    }
     }
 }

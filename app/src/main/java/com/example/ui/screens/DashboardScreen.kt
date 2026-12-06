@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.School
@@ -35,8 +36,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.model.MathCurriculum
+import com.example.ui.components.KeycapButton
+import com.example.ui.components.KidAvatarView
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.StarGold
 import com.example.ui.viewmodel.MateMagicaUiState
@@ -48,6 +53,7 @@ import java.util.Locale
 fun DashboardScreen(
     uiState: MateMagicaUiState,
     onSelectStudent: (String) -> Unit,
+    onOpenRewards: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val active = uiState.activeStudent
@@ -71,18 +77,50 @@ fun DashboardScreen(
             }
         }
 
-        // Student Switcher
+        // Student Name Row + Rewards Trophy Button
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(uiState.students, key = { it.id }) { student ->
-                    FilterChip(
-                        selected = student.id == active?.id,
-                        onClick = { onSelectStudent(student.id) },
-                        label = { Text("${student.name} (${student.grade}ª)") },
-                        leadingIcon = {
-                            Icon(Icons.Rounded.Person, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(uiState.students, key = { it.id }) { student ->
+                        FilterChip(
+                            selected = student.id == active?.id,
+                            onClick = { onSelectStudent(student.id) },
+                            label = { Text("${student.name} (${student.grade}ª)") },
+                            leadingIcon = {
+                                KidAvatarView(
+                                    avatarId = student.avatarId,
+                                    size = 24.dp,
+                                    borderColor = Color.White,
+                                    borderWidth = 1.dp
+                                )
+                            }
+                        )
+                    }
+                }
+                KeycapButton(
+                    onClick = onOpenRewards,
+                    containerColor = StarGold,
+                    contentColor = Color.White,
+                    ledgeHeight = 4.dp,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("dashboard_open_rewards_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.EmojiEvents,
+                        contentDescription = "Apri Premi",
+                        modifier = Modifier.size(20.dp)
                     )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Premi", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

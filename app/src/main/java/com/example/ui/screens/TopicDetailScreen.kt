@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,11 +39,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.model.MathCurriculum
 import com.example.model.MathTopicId
+import com.example.ui.components.GufettoCloudBubble
+import com.example.ui.components.GufettoCloudStyle
 import com.example.ui.components.InteractiveTopicIllustration
+import com.example.ui.components.KeycapButton
+import com.example.ui.components.KeycapOutlinedButton
 import com.example.ui.theme.EmeraldSuccess
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,9 +66,13 @@ fun TopicDetailScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text(topic.title, style = MaterialTheme.typography.titleLarge) },
+                windowInsets = WindowInsets(0.dp),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -124,38 +135,27 @@ fun TopicDetailScreen(
                 }
             }
 
-            // Gufetto Tip + Real-life Example
-            Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.Lightbulb,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary
-                        )
-                        Text("Trucco di Gufetto", style = MaterialTheme.typography.titleMedium)
-                    }
-                    Text(topic.gufettoTip, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        text = "Esempio: ${topic.realLifeExample}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
+            // Gufetto Tip + Real-life Example inside Colorful Cloud Bubble
+            GufettoCloudBubble(
+                title = "Trucco di Gufetto",
+                style = GufettoCloudStyle.TEAL_MINT,
+                avatarSize = 54.dp
+            ) { textColor, _ ->
+                Text(
+                    text = topic.gufettoTip,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = textColor
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Esempio: ${topic.realLifeExample}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = textColor.copy(alpha = 0.88f)
+                )
             }
 
             // Action Buttons: Mark Lesson + Start Test + Play Game
-            Button(
+            KeycapButton(
                 onClick = {
                     if (!lessonMarked) {
                         lessonMarked = true
@@ -163,10 +163,10 @@ fun TopicDetailScreen(
                     }
                 },
                 enabled = !lessonMarked,
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldSuccess),
+                containerColor = EmeraldSuccess,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(56.dp)
                     .testTag("complete_lesson_button"),
                 shape = MaterialTheme.shapes.medium
             ) {
@@ -182,30 +182,30 @@ fun TopicDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Button(
+                KeycapButton(
                     onClick = { onStartTest(topicId) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp)
+                        .height(56.dp)
                         .testTag("start_topic_quiz_button"),
                     shape = MaterialTheme.shapes.medium
                 ) {
                     Icon(Icons.Rounded.Quiz, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Test di Verifica", style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Test", style = MaterialTheme.typography.labelLarge)
                 }
 
-                OutlinedButton(
+                KeycapOutlinedButton(
                     onClick = onOpenGames,
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp)
+                        .height(56.dp)
                         .testTag("open_games_from_topic_button"),
                     shape = MaterialTheme.shapes.medium
                 ) {
                     Icon(Icons.Rounded.SportsEsports, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Mini Giochi", style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Giochi", style = MaterialTheme.typography.labelLarge)
                 }
             }
 

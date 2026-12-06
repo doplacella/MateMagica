@@ -76,7 +76,7 @@ object MathCurriculum {
             topicId = MathTopicId.ADDITION,
             title = "Addizioni e Sottrazioni",
             subtitle = "Salta sulla linea dei numeri e unisci i blocchi",
-            gradeRange = "1ª - 3ª Elementare",
+            gradeRange = "1ª - 5ª Primaria",
             accentColor = MagicIndigo,
             simpleExplanation = listOf(
                 "Addizionare (+) vuol dire mettere insieme più quantità o fare salti in avanti sulla linea dei numeri.",
@@ -90,7 +90,7 @@ object MathCurriculum {
             topicId = MathTopicId.MULTIPLICATION,
             title = "Moltiplicazioni e Tabelline",
             subtitle = "Costruisci rettangoli di stelle per capire le tabelline",
-            gradeRange = "2ª - 4ª Elementare",
+            gradeRange = "2ª - 5ª Primaria",
             accentColor = SunnyOrange,
             simpleExplanation = listOf(
                 "La moltiplicazione (×) è un'addizione ripetuta super veloce: 3 × 4 significa sommare 4 per 3 volte (4 + 4 + 4).",
@@ -104,7 +104,7 @@ object MathCurriculum {
             topicId = MathTopicId.DIVISION,
             title = "Divisioni in Parti Uguali",
             subtitle = "Distribuisci i biscotti ai mostriciattoli senza litigare",
-            gradeRange = "3ª - 5ª Elementare",
+            gradeRange = "3ª - 5ª Primaria",
             accentColor = EmeraldSuccess,
             simpleExplanation = listOf(
                 "Dividere (÷) vuol dire spartire una quantità in gruppi tutti uguali, così nessuno riceve di meno.",
@@ -118,7 +118,7 @@ object MathCurriculum {
             topicId = MathTopicId.FRACTIONS,
             title = "Il Mondo delle Frazioni",
             subtitle = "Taglia la pizza magica in fette uguali e confrontale",
-            gradeRange = "3ª - 5ª Elementare",
+            gradeRange = "3ª - 5ª Primaria",
             accentColor = MagicCoral,
             simpleExplanation = listOf(
                 "Una frazione rappresenta una o più parti di un intero diviso in fette tutte uguali.",
@@ -132,7 +132,7 @@ object MathCurriculum {
             topicId = MathTopicId.GEOMETRY,
             title = "Geometria: Forme e Aree",
             subtitle = "Esplora perimetro e area sulla lavagna a puntini",
-            gradeRange = "1ª - 5ª Elementare",
+            gradeRange = "1ª - 5ª Primaria",
             accentColor = GrapePurple,
             simpleExplanation = listOf(
                 "Il Perimetro è la lunghezza di tutto il contorno di una figura, come una recinzione intorno a un giardino.",
@@ -205,6 +205,34 @@ object MathCurriculum {
             options = listOf("26", "27", "28", "25"), correctIndex = 1,
             explanation = "14 + 13 = 27 alunni!", difficultyGrade = 2
         ),
+        QuizQuestion(
+            id = "add_7", topicId = MathTopicId.ADDITION,
+            prompt = "Quanto fa 248 + 175?",
+            visualHint = "Somma le centinaia (200+100), poi le decine (40+70) e le unità (8+5).",
+            options = listOf("413", "423", "323", "433"), correctIndex = 1,
+            explanation = "200 + 100 = 300, 40 + 70 = 110, 8 + 5 = 13. Totale: 300 + 110 + 13 = 423!", difficultyGrade = 4
+        ),
+        QuizQuestion(
+            id = "add_8", topicId = MathTopicId.ADDITION,
+            prompt = "Quanto fa 500 - 168?",
+            visualHint = "Togli 100 da 500 (= 400), poi togli 60 (= 340) e infine 8.",
+            options = listOf("332", "342", "338", "432"), correctIndex = 0,
+            explanation = "500 - 100 = 400, 400 - 60 = 340, 340 - 8 = 332!", difficultyGrade = 4
+        ),
+        QuizQuestion(
+            id = "add_9", topicId = MathTopicId.ADDITION,
+            prompt = "Completa l'uguaglianza: 145 + ___ = 320",
+            visualHint = "Per trovare il numero mancante fai la sottrazione inversa: 320 - 145.",
+            options = listOf("165", "175", "185", "225"), correctIndex = 1,
+            explanation = "320 - 145 = 175. Infatti 145 + 175 = 320!", difficultyGrade = 5
+        ),
+        QuizQuestion(
+            id = "add_10", topicId = MathTopicId.ADDITION,
+            prompt = "Marco paga con 20 € un libro da 12 € e una matita da 3 €. Quanto riceve di resto?",
+            visualHint = "Prima somma quanto spende (12 + 3), poi togli il totale da 20 €.",
+            options = listOf("4 €", "5 €", "6 €", "8 €"), correctIndex = 1,
+            explanation = "Spesa totale: 12 + 3 = 15 €. Resto: 20 - 15 = 5 €!", difficultyGrade = 5
+        ),
 
         // MULTIPLICATION
         QuizQuestion(
@@ -248,6 +276,34 @@ object MathCurriculum {
             visualHint = "Lo zero trasforma qualsiasi moltiplicazione in zero!",
             options = listOf("9 × 1", "0 × 12", "1 × 1", "5 × 2"), correctIndex = 1,
             explanation = "Qualsiasi numero moltiplicato per 0 fa sempre 0!", difficultyGrade = 2
+        ),
+        QuizQuestion(
+            id = "mul_7", topicId = MathTopicId.MULTIPLICATION,
+            prompt = "Quanto fa 14 × 6?",
+            visualHint = "Spezza 14 in 10 + 4: fai (10 × 6) + (4 × 6).",
+            options = listOf("74", "84", "86", "94"), correctIndex = 1,
+            explanation = "10 × 6 = 60 e 4 × 6 = 24. Insieme fanno 60 + 24 = 84!", difficultyGrade = 4
+        ),
+        QuizQuestion(
+            id = "mul_8", topicId = MathTopicId.MULTIPLICATION,
+            prompt = "Quanto fa 25 × 4?",
+            visualHint = "Due volte 25 fa 50... quindi 4 volte 25 fa il doppio di 50!",
+            options = listOf("75", "90", "100", "125"), correctIndex = 2,
+            explanation = "25 × 2 = 50, e 50 × 2 = 100!", difficultyGrade = 4
+        ),
+        QuizQuestion(
+            id = "mul_9", topicId = MathTopicId.MULTIPLICATION,
+            prompt = "Calcola rispettando l'ordine delle operazioni: 5 × 6 + 12 = ?",
+            visualHint = "Si fa sempre prima la moltiplicazione (5 × 6) e poi l'addizione (+ 12)!",
+            options = listOf("42", "90", "40", "32"), correctIndex = 0,
+            explanation = "Prima 5 × 6 = 30, poi 30 + 12 = 42!", difficultyGrade = 5
+        ),
+        QuizQuestion(
+            id = "mul_10", topicId = MathTopicId.MULTIPLICATION,
+            prompt = "Una scatola contiene 18 pennarelli. Quanti pennarelli ci sono in 5 scatole?",
+            visualHint = "Calcola 18 × 5 (oppure fai 18 × 10 e poi dividi a metà).",
+            options = listOf("80", "85", "90", "95"), correctIndex = 2,
+            explanation = "10 × 5 = 50 e 8 × 5 = 40. Insieme fanno 50 + 40 = 90 pennarelli!", difficultyGrade = 5
         ),
 
         // DIVISION
@@ -293,6 +349,34 @@ object MathCurriculum {
             options = listOf("22", "24", "26", "14"), correctIndex = 1,
             explanation = "48 ÷ 2 = 24! La metà di 40 è 20 e la metà di 8 è 4.", difficultyGrade = 4
         ),
+        QuizQuestion(
+            id = "div_7", topicId = MathTopicId.DIVISION,
+            prompt = "Quanto fa 72 ÷ 6?",
+            visualHint = "Spezza 72 in 60 + 12: fai (60 ÷ 6) + (12 ÷ 6).",
+            options = listOf("11", "12", "13", "14"), correctIndex = 1,
+            explanation = "60 ÷ 6 = 10 e 12 ÷ 6 = 2. Quindi 72 ÷ 6 = 12!", difficultyGrade = 4
+        ),
+        QuizQuestion(
+            id = "div_8", topicId = MathTopicId.DIVISION,
+            prompt = "Quanto fa 450 ÷ 10?",
+            visualHint = "Quando dividi per 10 un numero che finisce con 0, basta togliere uno zero!",
+            options = listOf("4500", "45", "40", "5"), correctIndex = 1,
+            explanation = "450 ÷ 10 = 45 perché 45 × 10 = 450!", difficultyGrade = 4
+        ),
+        QuizQuestion(
+            id = "div_9", topicId = MathTopicId.DIVISION,
+            prompt = "Dividi 47 figurine tra 6 amici in parti uguali. Quante a ciascuno e qual è il resto?",
+            visualHint = "Trova il multiplo di 6 più vicino a 47 senza superarlo: 6 × 7 = 42.",
+            options = listOf("7 ciascuno, resto 5", "8 ciascuno, resto 1", "7 ciascuno, resto 3", "6 ciascuno, resto 5"), correctIndex = 0,
+            explanation = "6 × 7 = 42 figurine distribuite, e 47 - 42 = 5 figurine di resto!", difficultyGrade = 5
+        ),
+        QuizQuestion(
+            id = "div_10", topicId = MathTopicId.DIVISION,
+            prompt = "Quanto fa 125 ÷ 5?",
+            visualHint = "Dividi prima 100 ÷ 5 (= 20) e poi 25 ÷ 5 (= 5).",
+            options = listOf("15", "20", "25", "35"), correctIndex = 2,
+            explanation = "100 ÷ 5 = 20 e 25 ÷ 5 = 5. Sommando ottieni 25!", difficultyGrade = 5
+        ),
 
         // FRACTIONS
         QuizQuestion(
@@ -337,6 +421,34 @@ object MathCurriculum {
             options = listOf("5/12", "5/6", "6/6", "1/6"), correctIndex = 1,
             explanation = "2 fette su 6 più 3 fette su 6 fanno 5/6!", difficultyGrade = 5
         ),
+        QuizQuestion(
+            id = "frac_7", topicId = MathTopicId.FRACTIONS,
+            prompt = "Quanto fa 3/4 di 20 caramelle?",
+            visualHint = "Prima dividi 20 per il denominatore 4 (= 5), poi moltiplica per il numeratore 3!",
+            options = listOf("10 caramelle", "12 caramelle", "15 caramelle", "16 caramelle"), correctIndex = 2,
+            explanation = "1/4 di 20 è 20 ÷ 4 = 5 caramelle. Quindi 3/4 sono 5 × 3 = 15 caramelle!", difficultyGrade = 4
+        ),
+        QuizQuestion(
+            id = "frac_8", topicId = MathTopicId.FRACTIONS,
+            prompt = "Tra 3/4 e 2/3, quale frazione è più grande?",
+            visualHint = "Trasforma entrambe in dodicesimi: 3/4 = 9/12 e 2/3 = 8/12.",
+            options = listOf("3/4", "2/3", "Sono uguali", "Dipende dalla pizza"), correctIndex = 0,
+            explanation = "Portando allo stesso denominatore 12, 9/12 è maggiore di 8/12: vince 3/4!", difficultyGrade = 5
+        ),
+        QuizQuestion(
+            id = "frac_9", topicId = MathTopicId.FRACTIONS,
+            prompt = "Quale frazione è equivalente a 2/3?",
+            visualHint = "Moltiplica sia il numeratore che il denominatore per lo stesso numero (es. × 2).",
+            options = listOf("3/4", "4/6", "2/6", "4/9"), correctIndex = 1,
+            explanation = "Moltiplicando 2 × 2 = 4 e 3 × 2 = 6 ottieni 4/6, che vale esattamente come 2/3!", difficultyGrade = 5
+        ),
+        QuizQuestion(
+            id = "frac_10", topicId = MathTopicId.FRACTIONS,
+            prompt = "Hai bevuto 3/8 di una borraccia d'acqua. Che frazione manca per completare l'intero?",
+            visualHint = "L'intero è 8/8. Quanto fa 8/8 - 3/8?",
+            options = listOf("4/8", "5/8", "6/8", "3/8"), correctIndex = 1,
+            explanation = "8/8 - 3/8 = 5/8: manca ancora cinque ottavi!", difficultyGrade = 4
+        ),
 
         // GEOMETRY
         QuizQuestion(
@@ -380,11 +492,47 @@ object MathCurriculum {
             visualHint = "Pensa alla forma di una ruota o del Sole!",
             options = listOf("Quadrato", "Cerchio", "Triangolo", "Rettangolo"), correctIndex = 1,
             explanation = "Il cerchio ha una linea curva chiusa senza spigoli!", difficultyGrade = 1
+        ),
+        QuizQuestion(
+            id = "geo_7", topicId = MathTopicId.GEOMETRY,
+            prompt = "Un triangolo equilatero ha il perimetro di 27 cm. Quanto misura ogni lato?",
+            visualHint = "Nel triangolo equilatero tutti i 3 lati sono uguali: fai 27 ÷ 3.",
+            options = listOf("7 cm", "8 cm", "9 cm", "12 cm"), correctIndex = 2,
+            explanation = "27 cm ÷ 3 lati = 9 cm per ciascun lato!", difficultyGrade = 4
+        ),
+        QuizQuestion(
+            id = "geo_8", topicId = MathTopicId.GEOMETRY,
+            prompt = "Un rettangolo ha l'area di 48 cm² e la base di 8 cm. Quanto misura l'altezza?",
+            visualHint = "Area = base × altezza, quindi altezza = Area ÷ base!",
+            options = listOf("5 cm", "6 cm", "7 cm", "8 cm"), correctIndex = 1,
+            explanation = "48 ÷ 8 = 6 cm di altezza!", difficultyGrade = 5
+        ),
+        QuizQuestion(
+            id = "geo_9", topicId = MathTopicId.GEOMETRY,
+            prompt = "Quanto misura un angolo retto (come l'angolo di un foglio)?",
+            visualHint = "È un quarto di un giro completo da 360°.",
+            options = listOf("45°", "60°", "90°", "180°"), correctIndex = 2,
+            explanation = "L'angolo retto misura esattamente 90°!", difficultyGrade = 4
+        ),
+        QuizQuestion(
+            id = "geo_10", topicId = MathTopicId.GEOMETRY,
+            prompt = "Un campo quadrato ha il perimetro di 36 m. Qual è la sua area?",
+            visualHint = "Prima trova il lato (36 ÷ 4 = 9 m), poi calcola l'area (lato × lato)!",
+            options = listOf("18 m²", "36 m²", "72 m²", "81 m²"), correctIndex = 3,
+            explanation = "Lato = 36 ÷ 4 = 9 m. Area = 9 × 9 = 81 m²!", difficultyGrade = 5
         )
     )
 
-    fun questionsForTopic(topicId: MathTopicId, limit: Int = 5): List<QuizQuestion> =
-        questionBank.filter { it.topicId == topicId }.shuffled().take(limit)
+    fun questionsForTopic(topicId: MathTopicId, limit: Int = 5): List<QuizQuestion> {
+        val all = questionBank.filter { it.topicId == topicId }
+        val base = all.filter { it.difficultyGrade <= 3 }.shuffled()
+        val challenge = all.filter { it.difficultyGrade >= 4 }.shuffled()
+        val picked = (base.take(limit / 2 + 1) + challenge.take(limit / 2)).toMutableList()
+        if (picked.size < limit) {
+            picked += (all - picked.toSet()).shuffled().take(limit - picked.size)
+        }
+        return picked.take(limit).sortedBy { it.difficultyGrade }
+    }
 
     fun mixedChallengeQuestions(limit: Int = 6): List<QuizQuestion> =
         questionBank.shuffled().take(limit)

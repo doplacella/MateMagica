@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,6 +55,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.model.MathCurriculum
 import com.example.model.MathTopicId
+import com.example.ui.components.GufettoCloudBubble
+import com.example.ui.components.GufettoCloudStyle
+import com.example.ui.components.KeycapButton
+import com.example.ui.components.KeycapOutlinedButton
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MagicCoral
 import com.example.ui.theme.StarGold
@@ -81,9 +87,13 @@ fun QuizScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Test: ${topic.title}") },
+                windowInsets = WindowInsets(0.dp),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Esci dal test")
@@ -169,11 +179,11 @@ fun QuizScreen(
                     }
                 }
 
-                Button(
+                KeycapButton(
                     onClick = { sessionSeed++ },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .height(56.dp)
                         .testTag("retry_quiz_button"),
                     shape = MaterialTheme.shapes.medium
                 ) {
@@ -182,11 +192,11 @@ fun QuizScreen(
                     Text("Fai un altro Test")
                 }
 
-                OutlinedButton(
+                KeycapOutlinedButton(
                     onClick = onBack,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .height(56.dp),
                     shape = MaterialTheme.shapes.medium
                 ) {
                     Text("Torna all'argomento")
@@ -242,6 +252,18 @@ fun QuizScreen(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Surface(
+                            color = topic.accentColor.copy(alpha = 0.14f),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Text(
+                                text = "${question.difficultyGrade}ª Primaria" +
+                                    if (question.difficultyGrade >= 4) " • Sfida" else "",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = topic.accentColor,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                         Text(
                             text = question.prompt,
                             style = MaterialTheme.typography.headlineSmall
@@ -255,15 +277,15 @@ fun QuizScreen(
                             Text(if (showHint) "Nascondi suggerimento" else "Serve un aiuto da Gufetto?")
                         }
                         AnimatedVisibility(visible = showHint) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
+                            GufettoCloudBubble(
+                                title = "Aiuto di Gufetto",
+                                style = GufettoCloudStyle.SUNNY_GOLD,
+                                avatarSize = 48.dp
+                            ) { textColor, _ ->
                                 Text(
                                     text = question.visualHint,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(12.dp)
+                                    color = textColor
                                 )
                             }
                         }
@@ -285,7 +307,7 @@ fun QuizScreen(
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
 
-                    Button(
+                    KeycapButton(
                         onClick = {
                             if (!answered) {
                                 selectedOption = index
@@ -294,14 +316,13 @@ fun QuizScreen(
                                 }
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = bgColor,
-                            contentColor = contentColor
-                        ),
+                        containerColor = bgColor,
+                        contentColor = contentColor,
+                        borderColor = if (!answered) MaterialTheme.colorScheme.outline.copy(alpha = 0.7f) else contentColor.copy(alpha = 0.5f),
                         shape = MaterialTheme.shapes.medium,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(58.dp)
+                            .height(60.dp)
                             .testTag("quiz_option_$index")
                     ) {
                         Row(
@@ -343,7 +364,7 @@ fun QuizScreen(
                             }
                         }
 
-                        Button(
+                        KeycapButton(
                             onClick = {
                                 if (currentIndex + 1 < questions.size) {
                                     currentIndex++
@@ -361,7 +382,7 @@ fun QuizScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(54.dp)
+                                .height(56.dp)
                                 .testTag("quiz_next_button"),
                             shape = MaterialTheme.shapes.medium
                         ) {

@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.SportsEsports
@@ -56,6 +57,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.R
 import com.example.auth.signOutUser
+import com.example.data.LOCAL_OFFLINE_USER_ID
 import com.example.data.MateMagicaRepository
 import com.example.data.local.MateMagicaDatabase
 import com.example.data.preferences.AppPreferences
@@ -65,10 +67,11 @@ import com.example.model.MathCurriculum
 import com.example.model.MathTopicId
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import com.example.ui.screens.AuthScreen
+import com.example.ui.components.ColoredOuterBackground
+import com.example.ui.components.KeycapOutlinedButton
+import com.example.ui.components.WhitePageFrame
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MiniGamesScreen
@@ -77,6 +80,8 @@ import com.example.ui.screens.QuizScreen
 import com.example.ui.screens.RewardsScreen
 import com.example.ui.screens.StudentOnboardingScreen
 import com.example.ui.screens.TopicDetailScreen
+import com.example.ui.screens.WorksheetsScreen
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MateMagicaTheme
 import com.example.ui.viewmodel.MateMagicaViewModel
 import com.google.firebase.Firebase
@@ -93,7 +98,6 @@ private data class TopLevelDestination(
 private val topLevelDestinations = listOf(
     TopLevelDestination("home", R.string.nav_home, Icons.Rounded.Explore),
     TopLevelDestination("games", R.string.nav_games, Icons.Rounded.SportsEsports),
-    TopLevelDestination("rewards", R.string.nav_rewards, Icons.Rounded.EmojiEvents),
     TopLevelDestination("dashboard", R.string.nav_dashboard, Icons.Rounded.BarChart),
     TopLevelDestination("parents", R.string.nav_parents, Icons.Rounded.FamilyRestroom)
 )
@@ -118,16 +122,14 @@ fun MateMagicaApp() {
             onDispose { Firebase.auth.removeAuthStateListener(listener) }
         }
 
-        val user = currentUser
-        if (user == null) {
-            AuthScreen(
-                onAuthSuccess = { currentUser = Firebase.auth.currentUser }
-            )
-        } else {
-            val uid = user.uid
-            androidx.compose.runtime.key(uid) {
+        ColoredOuterBackground {
+            val effectiveUserId = currentUser?.uid ?: LOCAL_OFFLINE_USER_ID
+            val googleEmail = currentUser?.email
+            androidx.compose.runtime.key(effectiveUserId) {
                 AuthenticatedMateMagicaShell(
-                    currentUserId = uid
+                    currentUserId = effectiveUserId,
+                    googleAccountEmail = googleEmail,
+                    onGoogleAuthSuccess = { currentUser = Firebase.auth.currentUser }
                 )
             }
         }
@@ -136,11 +138,12 @@ fun MateMagicaApp() {
 
 @Composable
 private fun AuthenticatedMateMagicaShell(
-    currentUserId: String
+    currentUserId: String,
+    googleAccountEmail: String?,
+    onGoogleAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val viewModel: MateMagicaViewModel = viewModel(
         key = currentUserId,
@@ -154,7 +157,7 @@ private fun AuthenticatedMateMagicaShell(
                 val dao = MateMagicaDatabase.getInstance(app).dao()
                 val prefs = UserPreferencesManager(app)
                 val repo = MateMagicaRepository(app, dao, db, prefs)
-                MateMagicaViewModel(repo, prefs, currentUserId)
+                MateMagicaViewModel(repo, prefs, currentUserId, googleAccountEmail)
             }
         }
     )
@@ -172,26 +175,54 @@ private fun AuthenticatedMateMagicaShell(
 
     if (!uiState.isInitialReady) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            WhitePageFrame(
+                modifier = Modifier
+                    .widthIn(max = 580.dp)
+                    .fillMaxSize()
             ) {
-                CircularProgressIndicator()
-                Text("Preparazione di MateMagica...", style = MaterialTheme.typography.bodyMedium)
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator()
+                        Text("Preparazione di MateMagica...", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
         }
         return
     }
 
     if (uiState.students.isEmpty()) {
-        StudentOnboardingScreen(
-            onCreateStudent = { name, grade ->
-                viewModel.addStudent(name, grade, "gufetto")
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.Center
+        ) {
+            WhitePageFrame(
+                modifier = Modifier
+                    .widthIn(max = 580.dp)
+                    .fillMaxSize()
+            ) {
+                StudentOnboardingScreen(
+                    onCreateStudent = { name, grade, avatarId ->
+                        viewModel.addStudent(name, grade, avatarId)
+                    }
+                )
             }
-        )
+        }
         return
     }
 
@@ -199,6 +230,8 @@ private fun AuthenticatedMateMagicaShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: "home"
     val showNavigationChrome = topLevelDestinations.any { it.route == currentRoute }
+    val isDark = LocalIsDarkTheme.current
+    val chromeSurfaceColor = if (isDark) MaterialTheme.colorScheme.surface else Color.White
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isWideScreen = maxWidth >= 600.dp
@@ -209,11 +242,15 @@ private fun AuthenticatedMateMagicaShell(
         }
 
         Scaffold(
+            containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             contentWindowInsets = WindowInsets.navigationBars,
             bottomBar = {
                 if (!isWideScreen && showNavigationChrome) {
-                    NavigationBar {
+                    NavigationBar(
+                        containerColor = chromeSurfaceColor,
+                        tonalElevation = 0.dp
+                    ) {
                         topLevelDestinations.forEach { dest ->
                             val label = stringResource(dest.labelRes)
                             NavigationBarItem(
@@ -243,6 +280,7 @@ private fun AuthenticatedMateMagicaShell(
             ) {
                 if (isWideScreen && showNavigationChrome) {
                     NavigationRail(
+                        containerColor = chromeSurfaceColor,
                         modifier = Modifier
                             .fillMaxHeight()
                             .statusBarsPadding()
@@ -274,25 +312,37 @@ private fun AuthenticatedMateMagicaShell(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .then(if (showNavigationChrome) Modifier.statusBarsPadding() else Modifier),
+                        .statusBarsPadding()
+                        .then(if (!showNavigationChrome) Modifier.navigationBarsPadding() else Modifier),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = "home",
+                    WhitePageFrame(
                         modifier = Modifier
                             .widthIn(max = 1040.dp)
                             .fillMaxSize()
                     ) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = "home",
+                            modifier = Modifier.fillMaxSize()
+                        ) {
                         composable("home") {
                             HomeScreen(
                                 uiState = uiState,
-                                syncState = syncState,
                                 columnsCount = gridColumns,
                                 onTopicClick = { topicId ->
                                     navController.navigate("topic/${topicId.id}")
                                 },
-                                onSyncClick = { viewModel.triggerCloudSync() }
+                                onOpenWorksheets = {
+                                    navController.navigate("worksheets")
+                                }
+                            )
+                        }
+
+                        composable("worksheets") {
+                            WorksheetsScreen(
+                                studentName = uiState.activeStudent?.name,
+                                onBack = { navController.popBackStack() }
                             )
                         }
 
@@ -315,6 +365,7 @@ private fun AuthenticatedMateMagicaShell(
                             RewardsScreen(
                                 uiState = uiState,
                                 columnsCount = gridColumns,
+                                onBack = { navController.popBackStack() },
                                 onBuySticker = { stickerId, cost ->
                                     viewModel.buySticker(stickerId, cost)
                                 }
@@ -324,7 +375,8 @@ private fun AuthenticatedMateMagicaShell(
                         composable("dashboard") {
                             DashboardScreen(
                                 uiState = uiState,
-                                onSelectStudent = { viewModel.selectStudent(it) }
+                                onSelectStudent = { viewModel.selectStudent(it) },
+                                onOpenRewards = { navController.navigate("rewards") }
                             )
                         }
 
@@ -334,11 +386,11 @@ private fun AuthenticatedMateMagicaShell(
                                 syncState = syncState,
                                 buildReport = { days -> viewModel.buildParentReport(days) },
                                 onSelectStudent = { viewModel.selectStudent(it) },
-                                onAddStudent = { name, grade ->
-                                    viewModel.addStudent(name, grade, "gufetto")
+                                onAddStudent = { name, grade, avatarId ->
+                                    viewModel.addStudent(name, grade, avatarId)
                                 },
-                                onUpdateStudent = { studentId, name, grade ->
-                                    viewModel.updateStudent(studentId, name, grade)
+                                onUpdateStudent = { studentId, name, grade, avatarId ->
+                                    viewModel.updateStudent(studentId, name, grade, avatarId)
                                 },
                                 onDeleteStudent = { studentId, studentName ->
                                     viewModel.deleteStudent(studentId, studentName)
@@ -346,12 +398,11 @@ private fun AuthenticatedMateMagicaShell(
                                 onSyncNow = { viewModel.triggerCloudSync() },
                                 onThemeChange = { viewModel.setThemePreference(it) },
                                 onLargeTextChange = { viewModel.setLargeText(it) },
-                                onReminderToggle = { enabled, hour, minute ->
-                                    viewModel.updateDailyReminder(context, enabled, hour, minute)
-                                },
-                                onSendTestNotification = { viewModel.sendTestReminder(context) },
+                                onGoogleBackupLinked = onGoogleAuthSuccess,
                                 onSignOut = {
-                                    signOutUser(credentialManager, scope)
+                                    viewModel.prepareSignOut {
+                                        signOutUser(CredentialManager.create(context), scope)
+                                    }
                                 }
                             )
                         }
@@ -413,6 +464,7 @@ private fun AuthenticatedMateMagicaShell(
                                 }
                             )
                         }
+                    }
                     }
                 }
             }

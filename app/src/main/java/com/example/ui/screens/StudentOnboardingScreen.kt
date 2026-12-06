@@ -45,28 +45,22 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.components.AvatarPickerGrid
+import com.example.ui.components.KeycapButton
+import com.example.ui.components.KidAvatarView
+import com.example.ui.components.StudentAvatarCatalog
 
 @Composable
 fun StudentOnboardingScreen(
-    onCreateStudent: (name: String, grade: Int) -> Unit,
+    onCreateStudent: (name: String, grade: Int, avatarId: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var name by remember { mutableStateOf("") }
     var grade by remember { mutableIntStateOf(3) }
+    var selectedAvatarId by remember { mutableStateOf(StudentAvatarCatalog.defaultId) }
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            )
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -78,14 +72,25 @@ fun StudentOnboardingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_mascot_gufetto),
-                contentDescription = "Gufetto ti dà il benvenuto",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(136.dp)
-                    .clip(CircleShape)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_mascot_gufetto),
+                    contentDescription = "Gufetto ti dà il benvenuto",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(104.dp)
+                        .clip(CircleShape)
+                )
+                KidAvatarView(
+                    avatarId = selectedAvatarId,
+                    size = 104.dp,
+                    borderColor = MaterialTheme.colorScheme.primary,
+                    borderWidth = 3.dp
+                )
+            }
 
             Text(
                 text = "Ciao! Come ti chiami?",
@@ -123,7 +128,7 @@ fun StudentOnboardingScreen(
                     )
 
                     Text(
-                        text = "Classe della scuola elementare:",
+                        text = "Classe della scuola primaria:",
                         style = MaterialTheme.typography.labelLarge
                     )
 
@@ -142,21 +147,31 @@ fun StudentOnboardingScreen(
                             )
                         }
                     }
+
+                    Text(
+                        text = "Scegli il tuo avatar:",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+
+                    AvatarPickerGrid(
+                        selectedAvatarId = selectedAvatarId,
+                        onSelectAvatar = { selectedAvatarId = it }
+                    )
                 }
             }
 
-            Button(
+            KeycapButton(
                 onClick = {
                     val trimmed = name.trim()
                     if (trimmed.isNotEmpty()) {
-                        onCreateStudent(trimmed, grade)
+                        onCreateStudent(trimmed, grade, selectedAvatarId)
                     }
                 },
                 enabled = name.trim().isNotEmpty(),
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .height(58.dp)
                     .testTag("student_onboarding_submit_button")
             ) {
                 Text("Inizia l'avventura!", style = MaterialTheme.typography.labelLarge)

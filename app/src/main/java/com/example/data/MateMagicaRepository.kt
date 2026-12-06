@@ -31,6 +31,7 @@ import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -42,10 +43,13 @@ import java.util.UUID
 
 sealed interface SyncState {
     data object Idle : SyncState
+    data object LocalOnly : SyncState
     data object Syncing : SyncState
     data class Synced(val timestampMillis: Long) : SyncState
     data class OfflineQueued(val pendingCount: Int, val message: String) : SyncState
 }
+
+const val LOCAL_OFFLINE_USER_ID = "local_offline_user"
 
 class MateMagicaRepository(
     private val appContext: Context,
@@ -85,12 +89,17 @@ class MateMagicaRepository(
 
     fun observePreferences(): Flow<AppPreferences> = prefsManager.preferencesFlow
 
+    private fun isCloudReadyForUser(userId: String): Boolean =
+        userId != LOCAL_OFFLINE_USER_ID && auth.currentUser?.uid == userId
+
     // Real-time Firestore listener for students (used to merge cloud updates across devices)
-    fun observeCloudStudents(userId: String): Flow<List<FirestoreStudentProfile>> = flow {
-        val uid = requireUserId()
-        check(uid == userId) { "Account mismatch" }
-        val path = "users/$uid/students"
-        db.collection("users").document(uid).collection("students")
+    fun observeCloudStudents(userId: String): Flow<List<FirestoreStudentProfile>> {
+        if (!isCloudReadyForUser(userId)) return emptyFlow()
+        return flow {
+            val uid = requireUserId()
+            check(uid == userId) { "Account mismatch" }
+            val path = "users/$uid/students"
+            db.collection("users").document(uid).collection("students")
             .snapshots()
             .map { snap ->
                 snap.toObjects(
@@ -110,6 +119,25 @@ class MateMagicaRepository(
                 throw error
             }
             .collect { emit(it) }
+        }
+    }
+
+    suspend fun migrateLocalOfflineDataToCloudUser(cloudUserId: String) {
+        if (cloudUserId.isBlank() || cloudUserId == LOCAL_OFFLINE_USER_ID) return
+        dao.migrateUserData(
+            fromUserId = LOCAL_OFFLINE_USER_ID,
+            toUserId = cloudUserId,
+            pendingSync = true
+        )
+    }
+
+    suspend fun preserveDataLocallyOnSignOut(cloudUserId: String) {
+        if (cloudUserId.isBlank() || cloudUserId == LOCAL_OFFLINE_USER_ID) return
+        dao.migrateUserData(
+            fromUserId = cloudUserId,
+            toUserId = LOCAL_OFFLINE_USER_ID,
+            pendingSync = false
+        )
     }
 
     suspend fun ensureOfflineSeeded() {
@@ -146,7 +174,7 @@ class MateMagicaRepository(
             userId = userId,
             name = cleanName,
             grade = safeGrade,
-            avatarId = avatarId.ifBlank { "gufetto" }.take(40),
+            avatarId = avatarId.ifBlank { "avatar_leo" }.take(40),
             stars = 10,
             xp = 0,
             streakDays = 1,
@@ -158,7 +186,9 @@ class MateMagicaRepository(
         )
         dao.upsertStudent(entity)
         prefsManager.setActiveStudentId(id)
-        syncPendingToCloud(userId)
+        if (isCloudReadyForUser(userId)) {
+            syncPendingToCloud(userId)
+        }
         return Result.success(entity)
     }
 
@@ -166,7 +196,8 @@ class MateMagicaRepository(
         userId: String,
         studentId: String,
         name: String,
-        grade: Int
+        grade: Int,
+        avatarId: String
     ): Result<StudentEntity> {
         val cleanName = name.trim().take(40)
         if (cleanName.isBlank()) {
@@ -177,11 +208,14 @@ class MateMagicaRepository(
         val updated = existing.copy(
             name = cleanName,
             grade = grade.coerceIn(1, 5),
+            avatarId = avatarId.ifBlank { existing.avatarId }.take(40),
             updatedAtMillis = System.currentTimeMillis(),
             pendingSync = true
         )
         dao.upsertStudent(updated)
-        syncPendingToCloud(userId)
+        if (isCloudReadyForUser(userId)) {
+            syncPendingToCloud(userId)
+        }
         return Result.success(updated)
     }
 
@@ -195,8 +229,10 @@ class MateMagicaRepository(
         if (currentPrefs.activeStudentId == studentId) {
             prefsManager.setActiveStudentId(remaining.firstOrNull()?.id ?: "")
         }
-        prefsManager.addPendingDeletedStudentId(studentId)
-        syncPendingToCloud(userId)
+        if (isCloudReadyForUser(userId)) {
+            prefsManager.addPendingDeletedStudentId(studentId)
+            syncPendingToCloud(userId)
+        }
         return Result.success(Unit)
     }
 
@@ -288,7 +324,9 @@ class MateMagicaRepository(
         if (topicId == MathTopicId.GEOMETRY) award("geo_architect")
         if (newStreak >= 2 || existingBadges.size >= 2) award("streak_3")
 
-        syncPendingToCloud(userId)
+        if (isCloudReadyForUser(userId)) {
+            syncPendingToCloud(userId)
+        }
         return Result.success(newlyUnlocked)
     }
 
@@ -316,11 +354,16 @@ class MateMagicaRepository(
             pendingSync = true
         )
         dao.upsertStudent(updated)
-        syncPendingToCloud(userId)
+        if (isCloudReadyForUser(userId)) {
+            syncPendingToCloud(userId)
+        }
         return Result.success(Unit)
     }
 
     suspend fun syncPendingToCloud(userId: String): Result<Int> {
+        if (!isCloudReadyForUser(userId)) {
+            return Result.failure(IllegalStateException("Accedi con Google per attivare il backup sul cloud"))
+        }
         if (!isNetworkAvailable()) {
             val pendingCount = countPending(userId)
             return Result.failure(IllegalStateException("Offline: $pendingCount elementi in coda"))
