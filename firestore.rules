@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.darkMode is string && data.darkMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             data.largeText is bool &&
+             data.reminderEnabled is bool &&
+             data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23 &&
+             data.reminderMinute is int && data.reminderMinute >= 0 && data.reminderMinute <= 59 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudentProfile(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.grade is int && data.grade >= 1 && data.grade <= 5 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40 &&
+             data.stars is int && data.stars >= 0 && data.stars <= 1000000 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 36500 &&
+             data.lastStudyDate is string && data.lastStudyDate.size() <= 20 &&
+             data.unlockedStickers is list && data.unlockedStickers.size() <= 30 &&
+             (data.unlockedStickers.size() == 0 || data.unlockedStickers[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLearningAttempt(data) {
+      return isValidId(data.studentId) &&
+             data.topicId is string && data.topicId in ['addition', 'multiplication', 'division', 'fractions', 'geometry'] &&
+             data.activityType is string && data.activityType in ['LESSON', 'GAME', 'TEST'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100 &&
+             data.totalCount is int && data.totalCount >= 0 && data.totalCount <= 100 &&
+             data.starsEarned is int && data.starsEarned >= 0 && data.starsEarned <= 100 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 7200 &&
+             data.recordedAtMillis is int && data.recordedAtMillis >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBadgeUnlock(data) {
+      return isValidId(data.studentId) &&
+             isValidId(data.badgeId) &&
+             data.unlockedAtMillis is int && data.unlockedAtMillis >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'darkMode', 'largeText', 'reminderEnabled', 'reminderHour', 'reminderMinute', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'darkMode', 'largeText', 'reminderEnabled', 'reminderHour', 'reminderMinute', 'createdAt', 'updatedAt']) &&
+                       isValidUserAccount(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserAccount(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'darkMode', 'largeText', 'reminderEnabled', 'reminderHour', 'reminderMinute', 'updatedAt']);
+
+      allow delete: if isOwner(userId);
+
+      match /students/{studentId} {
+        allow get: if isOwner(userId) && isValidId(studentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(studentId) &&
+                         incoming().keys().hasAll(['name', 'grade', 'avatarId', 'stars', 'xp', 'streakDays', 'lastStudyDate', 'unlockedStickers', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'grade', 'avatarId', 'stars', 'xp', 'streakDays', 'lastStudyDate', 'unlockedStickers', 'createdAt', 'updatedAt']) &&
+                         isValidStudentProfile(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(studentId) &&
+                         isValidStudentProfile(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'grade', 'avatarId', 'stars', 'xp', 'streakDays', 'lastStudyDate', 'unlockedStickers', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(studentId);
+      }
+
+      match /attempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll(['studentId', 'topicId', 'activityType', 'title', 'score', 'correctCount', 'totalCount', 'starsEarned', 'durationSeconds', 'recordedAtMillis', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['studentId', 'topicId', 'activityType', 'title', 'score', 'correctCount', 'totalCount', 'starsEarned', 'durationSeconds', 'recordedAtMillis', 'createdAt', 'updatedAt']) &&
+                         isValidLearningAttempt(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         isValidLearningAttempt(incoming()) &&
+                         incoming().studentId == existing().studentId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['score', 'correctCount', 'totalCount', 'starsEarned', 'durationSeconds', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /badges/{badgeDocId} {
+        allow get: if isOwner(userId) && isValidId(badgeDocId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(badgeDocId) &&
+                         incoming().keys().hasAll(['studentId', 'badgeId', 'unlockedAtMillis', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['studentId', 'badgeId', 'unlockedAtMillis', 'createdAt', 'updatedAt']) &&
+                         isValidBadgeUnlock(incoming());
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(badgeDocId);
+      }
+    }
+  }
+}
